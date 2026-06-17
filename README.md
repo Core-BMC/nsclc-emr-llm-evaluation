@@ -87,6 +87,16 @@ To test only this one arm through Azure (other models fall back to mock automati
 uv run main.py run-llm --input outputs/simulated_sample_preprocessed.txt --prompt prompts/prompt.txt --output-dir outputs/raw_responses/ --model 3
 ```
 
+#### (Optional) Using a local / OpenAI-compatible server for Model 03
+
+Model 03 can also target any **OpenAI-compatible endpoint** — including a local LLM served by Ollama, vLLM, LM Studio, or llama.cpp — by setting `OPENAI_BASE_URL` in `.env`. When a base URL is set, the API key is optional (local servers usually ignore it). Set `OPENAI_MODEL` to the model name your server exposes:
+```ini
+OPENAI_BASE_URL=http://localhost:11434/v1   # Ollama
+OPENAI_MODEL=llama3.1
+# OPENAI_API_KEY is optional for most local servers
+```
+The runner then routes Model 03 to your local server, so you can test a single arm fully offline. (Priority: `AZURE_OPENAI_ENDPOINT` > `OPENAI_BASE_URL` > standard OpenAI.)
+
 ---
 
 ## 🚀 Running the Pipeline with `uv`

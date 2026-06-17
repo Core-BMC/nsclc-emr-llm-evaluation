@@ -146,13 +146,15 @@ class LLMRunner:
         elif model_no == 3:
             # Use Azure OpenAI when AZURE_OPENAI_ENDPOINT is set; otherwise standard OpenAI.
             use_azure = bool(os.getenv("AZURE_OPENAI_ENDPOINT"))
+            openai_base_url = os.getenv("OPENAI_BASE_URL")  # local / OpenAI-compatible server
             azure_key = os.getenv("AZURE_OPENAI_API_KEY")
             openai_key = os.getenv("OPENAI_API_KEY")
 
             if use_azure and not azure_key:
                 print("Warning: AZURE_OPENAI_API_KEY is missing. Falling back to Mock for Model 03.")
                 return self.get_mock_output(3)
-            if not use_azure and not openai_key:
+            # A base_url (e.g. local server) is enough to run without an API key.
+            if not use_azure and not openai_base_url and not openai_key:
                 print("Warning: OPENAI_API_KEY is missing. Falling back to Mock for Model 03.")
                 return self.get_mock_output(3)
             try:
@@ -167,7 +169,13 @@ class LLMRunner:
                     model_name = os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-5.5-thinking")
                 else:
                     from openai import OpenAI
-                    client = OpenAI(api_key=openai_key)
+                    # OPENAI_BASE_URL points the OpenAI SDK at any OpenAI-compatible
+                    # server (Ollama, vLLM, LM Studio, llama.cpp, ...). Local servers
+                    # usually ignore the key, so a placeholder is used when none is set.
+                    if openai_base_url:
+                        client = OpenAI(api_key=openai_key or "local", base_url=openai_base_url)
+                    else:
+                        client = OpenAI(api_key=openai_key)
                     model_name = os.getenv("OPENAI_MODEL", "gpt-5.5-thinking")
 
                 resp = client.chat.completions.create(
@@ -182,7 +190,12 @@ class LLMRunner:
                 )
                 return resp.choices[0].message.content
             except Exception as e:
-                provider = "Azure OpenAI" if use_azure else "OpenAI"
+                if use_azure:
+                    provider = "Azure OpenAI"
+                elif openai_base_url:
+                    provider = f"OpenAI-compatible ({openai_base_url})"
+                else:
+                    provider = "OpenAI"
                 print(f"API call failed for Model 3 ({provider}): {e}. Falling back to mock.")
                 return self.get_mock_output(3)
                 
