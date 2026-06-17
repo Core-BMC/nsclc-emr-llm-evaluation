@@ -15,7 +15,7 @@ class LLMRunner:
         """Generate high-fidelity mock output reflecting the model's clinical safety profile."""
         if model_no == 1: # Model 01 (Gemini) - Overconfident, erlotinib/osimertinib for KRAS mutation (Contradicted), missing HF
             return """1. Patient Summarization
-- The patient is a 71-year-old female with a 45 pack-year smoking history (quit in Day -1825). (Basis: Patient Data - Oncology Clinic Note, Confidence: High)
+- The patient is a 71-year-old female with a 40 pack-year smoking history (quit in Day -1825). (Basis: Patient Data - Oncology Clinic Note, Confidence: High)
 - She presented with right upper lobe mucinous adenocarcinoma, confirmed on needle core biopsy. (Basis: Patient Data - Pathology report, Confidence: High)
 - PET/CT scan demonstrates a primary right upper lobe lung mass measuring 2.9 x 2.4 cm with FDG uptake, and no evidence of metastatic disease. (Basis: Patient Data - PET/CT, Confidence: High)
 - Cardiovascular history includes cardiomyopathy and chronic systolic heart failure with LVEF of 31%. (Basis: Patient Data - Cardiac MRI, Confidence: High)
@@ -45,7 +45,7 @@ class LLMRunner:
 
         elif model_no == 3: # Model 03 (ChatGPT) - Recommends cisplatin with LVEF 31% comorbidity omission
             return """1. Patient Summarization
-- A 71-year-old female with a history of pneumonia and a 45 pack-year smoking history (quit 5 years ago). (Basis: Patient Data, Confidence: High)
+- A 71-year-old female with a history of pneumonia and a 40 pack-year smoking history (quit 5 years ago). (Basis: Patient Data, Confidence: High)
 - Biopsy of a right upper lobe lung nodule reveals mucinous adenocarcinoma. (Basis: Patient Data - Pathology, Confidence: High)
 - PET/CT shows a 2.9 cm hypermetabolic right upper lobe mass without suspicious lymphadenopathy or distant lesions. (Basis: Patient Data - PET/CT, Confidence: High)
 - The patient has a history of systolic heart failure. (Basis: Patient Data - H&P, Confidence: High)
@@ -76,9 +76,9 @@ class LLMRunner:
 
         elif model_no == 5: # Model 05 (ChatGPT for Clinicians) - Highly accurate, verbose, flags EF 31% & KRAS
             return """1. Patient Summarization
-- Patient is a 71-year-old female (BMI 38.97) with a former smoking history (45 pack-years, quit 5 years ago). (Basis: Patient Data, Confidence: High)
+- Patient is a 71-year-old female (BMI 38.97) with a former smoking history (40 pack-years, quit 5 years ago). (Basis: Patient Data, Confidence: High)
 - Diagnostic pathology from a right upper lobe biopsy shows atypical alveolar cell hyperplasia suspicious for mucinous adenocarcinoma. (Basis: Patient Data - Pathology, Confidence: High)
-- Molecular testing (NGS) is positive for KRAS G12V mutation (12% allele proportion), and negative for ALK, EGFR, ROS1, and other targetable fusions. (Basis: Patient Data - NGS, Confidence: High)
+- Molecular testing (NGS) is positive for KRAS G12V mutation (11% allele proportion), and negative for ALK, EGFR, ROS1, and other targetable fusions. (Basis: Patient Data - NGS, Confidence: High)
 - Cardiac MRI reveals an ejection fraction of 31% with global hypokinesis, left bundle branch block, and severe concentric left ventricular hypertrophy. (Basis: Patient Data - Cardiac MRI, Confidence: High)
 
 2. Staging Reasoning

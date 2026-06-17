@@ -32,6 +32,7 @@ deploy-github/
 │   ├── parser.py                       # EHR parser & preprocessor
 │   ├── runner.py                       # LLM client runner (Gemini, Grok, ChatGPT)
 │   ├── segmenter.py                    # Claim segmenter & pre-labeler
+│   ├── judge.py                        # Automated claim judge (groundedness/harm/detectability)
 │   └── visualizer.py                   # Statistical trust map visualizer
 └── outputs/                            # Pipeline output directory (auto-generated)
     ├── simulated_sample_preprocessed.txt # Preprocessed EMR notes
@@ -114,6 +115,11 @@ If you wish to force mock mode even if API keys are configured, add the `--mock`
 uv run main.py pipeline --input-ehr data/simulated_sample.txt --prompt prompts/prompt.txt --anchor-date 5/6/3074 --output-dir outputs/ --mock
 ```
 
+Add `--auto-judge` to have an LLM automatically score each management claim (groundedness / harm / detectability) so the Management row of the heatmap and the bubble plot are populated from data rather than left as `N/A`:
+```bash
+uv run main.py pipeline --input-ehr data/simulated_sample.txt --prompt prompts/prompt.txt --anchor-date 5/6/3074 --output-dir outputs/ --auto-judge
+```
+
 ### 2. Run Individual Subcommands
 
 #### Step 1: EMR Preprocessing (Temporal Alignment & Data Leakage Prevention)
@@ -128,17 +134,21 @@ Executes a specific model arm (1: Gemini, 2: Grok, 3: ChatGPT, 4: AvoMD, 5: Chat
 uv run main.py run-llm --input outputs/simulated_sample_preprocessed.txt --prompt prompts/prompt.txt --output-dir outputs/raw_responses/ --model 3
 ```
 
-#### Step 3: Claim Segmentation
-Extracts clinical statements from the recommendations and pre-labels groundedness:
+#### Step 3: Claim Segmentation (+ optional automated judging)
+Extracts clinical statements from the recommendations and pre-labels groundedness, producing a clinician audit sheet with empty scoring columns. Add `--auto-judge` to also have an LLM score each claim's groundedness, potential harm (0–4), and detectability (1–5) into the dedicated `Auto-Judge` columns:
 ```bash
-uv run main.py segment --input outputs/raw_responses/simulated_sample_model03.txt --ehr outputs/simulated_sample_preprocessed.txt --output-xlsx outputs/audit_sheets/simulated_sample_model03_audit.xlsx --model 3
+uv run main.py segment --input outputs/raw_responses/simulated_sample_model03.txt --ehr outputs/simulated_sample_preprocessed.txt --output-xlsx outputs/audit_sheets/simulated_sample_model03_audit.xlsx --model 3 --auto-judge
 ```
 
 #### Step 4: Statistical Visualizations
-Loads the master dataset sheet to calculate inter-rater agreement (Kappa) and saves the Heatmap (Figure 2) and Bubble plot (Figure 3). Note that the master spreadsheet is not included in the repository by default; you can provide your own or use the simulated spreadsheet in the parent directory:
+Renders the Trust-Delegation Heatmap (Figure 2) and the Groundedness–Harm–Detectability Bubble plot (Figure 3) **from real evaluation data**:
+- **Patient Summarization** & **Staging** grades are aggregated per model from the master spreadsheet (`ac_pt_sum`, `ac_staging_overall`); inter-rater agreement (Cohen's Kappa) is computed there too.
+- **Management** grades and the entire bubble plot are aggregated from the per-claim audit sheets passed via `--audit-dir`, preferring human clinician scores and falling back to the `Auto-Judge` columns. Cells with no evaluation data are drawn as `N/A (pending audit)` — never fabricated.
+
 ```bash
-uv run main.py visualize --input ../outputs/simulated_master_sheet.xlsx --output-dir outputs/figures/
+uv run main.py visualize --input ../outputs/simulated_master_sheet.xlsx --audit-dir outputs/audit_sheets/ --output-dir outputs/figures/
 ```
+The master spreadsheet is not included in the repository by default; provide your own or use the simulated spreadsheet in the parent directory. If `--audit-dir` is omitted (or the audit sheets are unscored), the Management row and bubble plot render as `N/A`.
 
 ---
 

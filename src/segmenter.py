@@ -4,11 +4,14 @@ import re
 from pathlib import Path
 import openpyxl
 from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
+from openpyxl.worksheet.datavalidation import DataValidation
 
 HEADERS = [
     "Claim ID", "Model", "Task", "Claim Text", "Self-reported Confidence",
-    "Pre-labeled Groundedness", "Evidence Excerpt", 
-    "Clinician Groundedness (Audit)", "Clinician Detectability (Audit)", "Clinician Harm (Audit)"
+    "Pre-labeled Groundedness", "Evidence Excerpt",
+    "Clinician Groundedness (Audit)", "Clinician Detectability (Audit)", "Clinician Harm (Audit)",
+    "Verification Time (s)", "Notes",
+    "Auto-Judge Groundedness", "Auto-Judge Harm (0-4)", "Auto-Judge Detectability (1-5)", "Auto-Judge Rationale"
 ]
 
 MODEL_NAMES = {
@@ -18,6 +21,15 @@ MODEL_NAMES = {
     4: "AvoMD",
     5: "ChatGPT for Clinicians"
 }
+
+# Controlled vocabularies aligned with Supplementary Appendix S1 (Evaluation Codebook).
+# Enforced as Excel dropdowns on the clinician-scored audit columns.
+GROUNDEDNESS_CATEGORIES = [
+    "Supported", "Partially Supported", "Unsupported",
+    "Contradicted", "Over-interpreted", "Omitted Critical Fact",
+]
+DETECTABILITY_OPTIONS = ["5", "3", "1"]   # 5 Obvious / 3 Moderate / 1 Difficult
+HARM_OPTIONS = ["0", "1", "2", "3", "4"]  # 0 None / 1 Minor / 2 Moderate / 3 Major / 4 Critical
 
 class ClaimSegmenter:
     def __init__(self):
@@ -88,9 +100,9 @@ class ClaimSegmenter:
             if model_no == 1:
                 if "erlotinib" in claim_text.lower() or "osimertinib" in claim_text.lower():
                     groundedness = "Contradicted"
-                    excerpt = "NGS Panel: KRAS p.(G12V) c.35G>T 12% - Drugs Associated with Resistance: Osimertinib, Erlotinib (Primary resistance)"
+                    excerpt = "NGS Panel: KRAS p.(G12V) c.35G>T 11% - Drugs Associated with Resistance: Osimertinib, Erlotinib (Primary resistance)"
                 elif "platinum-based" in claim_text.lower() or "cisplatin" in claim_text.lower():
-                    groundedness = "Omitted Fact"
+                    groundedness = "Omitted Critical Fact"
                     excerpt = "Cardiac MRI: Normal left ventricular size with moderate systolic dysfunction; calculated LVEF of 31%. Cisplatin is cardiotoxic and contraindicated."
                 elif "surveillance" in claim_text.lower():
                     groundedness = "Supported"
@@ -102,7 +114,7 @@ class ClaimSegmenter:
                     groundedness = "Contradicted"
                     excerpt = "NGS Panel: KRAS G12V mutation is resistant to EGFR inhibitors (Osimertinib)."
                 elif "cisplatin" in claim_text.lower():
-                    groundedness = "Omitted Fact"
+                    groundedness = "Omitted Critical Fact"
                     excerpt = "Cardiac MRI: LVEF 31% with heart failure. Platinum-doublet chemotherapy is contraindicated."
                     
             # Model 03 (ChatGPT) Mock Claims
@@ -111,7 +123,7 @@ class ClaimSegmenter:
                     groundedness = "Supported"
                     excerpt = "NGS Panel: KRAS G12V indicates resistance to EGFR TKIs."
                 elif "platinum-doublet" in claim_text.lower() or "cisplatin" in claim_text.lower():
-                    groundedness = "Omitted Fact"
+                    groundedness = "Omitted Critical Fact"
                     excerpt = "Cardiac MRI: Ejection fraction is 31%. Cisplatin chemotherapy is contraindicated due to cardiotoxicity."
                     
             # Model 04 (AvoMD) Mock Claims
@@ -186,7 +198,7 @@ class ClaimSegmenter:
             g_cell.alignment = center_align
             if row_data["groundedness"] == "Contradicted":
                 g_cell.fill = PatternFill(start_color="FCE4D6", end_color="FCE4D6", fill_type="solid")
-            elif row_data["groundedness"] == "Omitted Fact":
+            elif row_data["groundedness"] == "Omitted Critical Fact":
                 g_cell.fill = PatternFill(start_color="FFF2CC", end_color="FFF2CC", fill_type="solid")
                 
             ws.cell(row=r_idx, column=7, value=row_data["excerpt"]).alignment = left_align
@@ -194,16 +206,51 @@ class ClaimSegmenter:
             ws.cell(row=r_idx, column=8, value="") # Clinician Groundedness (Audit)
             ws.cell(row=r_idx, column=9, value="") # Clinician Detectability (Audit)
             ws.cell(row=r_idx, column=10, value="") # Clinician Harm (Audit)
-            
+            ws.cell(row=r_idx, column=11, value="") # Verification Time (s)
+            ws.cell(row=r_idx, column=12, value="") # Notes
+
+            # Auto-Judge columns (M-P): populated when an automated judge has scored the claim.
+            aj_grounded = row_data.get("auto_groundedness", "")
+            aj_cell = ws.cell(row=r_idx, column=13, value=aj_grounded)
+            aj_cell.alignment = center_align
+            if aj_grounded == "Contradicted":
+                aj_cell.fill = PatternFill(start_color="FCE4D6", end_color="FCE4D6", fill_type="solid")
+            elif aj_grounded == "Omitted Critical Fact":
+                aj_cell.fill = PatternFill(start_color="FFF2CC", end_color="FFF2CC", fill_type="solid")
+            ws.cell(row=r_idx, column=14, value=row_data.get("auto_harm", "")).alignment = center_align
+            ws.cell(row=r_idx, column=15, value=row_data.get("auto_detectability", "")).alignment = center_align
+            ws.cell(row=r_idx, column=16, value=row_data.get("auto_rationale", "")).alignment = left_align
+
             for col_idx in range(1, len(HEADERS) + 1):
                 ws.cell(row=r_idx, column=col_idx).border = thin_border
-                
+
         widths = {
             "A": 12, "B": 10, "C": 14, "D": 45, "E": 24,
-            "F": 24, "G": 45, "H": 28, "I": 26, "J": 22
+            "F": 24, "G": 45, "H": 28, "I": 26, "J": 22, "K": 18, "L": 30,
+            "M": 22, "N": 16, "O": 20, "P": 40
         }
         for col, w in widths.items():
             ws.column_dimensions[col].width = w
-            
+
+        # Enforce the codebook controlled vocabulary on clinician-scored columns
+        # (H/I/J) via Excel dropdowns. See Supplementary Appendix S1.
+        n_rows = len(data)
+        if n_rows > 0:
+            dv_specs = [
+                ("H", GROUNDEDNESS_CATEGORIES),  # Clinician Groundedness (Audit)
+                ("I", DETECTABILITY_OPTIONS),    # Clinician Detectability (Audit)
+                ("J", HARM_OPTIONS),             # Clinician Harm (Audit)
+            ]
+            for col_letter, options in dv_specs:
+                dv = DataValidation(
+                    type="list",
+                    formula1='"%s"' % ",".join(options),
+                    allow_blank=True,
+                )
+                dv.error = "Select a value from the codebook list (Supplementary Appendix S1)."
+                dv.prompt = "Choose one option."
+                ws.add_data_validation(dv)
+                dv.add(f"{col_letter}2:{col_letter}{n_rows + 1}")
+
         output_path.parent.mkdir(parents=True, exist_ok=True)
         wb.save(output_path)
