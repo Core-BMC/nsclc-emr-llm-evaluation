@@ -1,0 +1,20 @@
+1. Patient Summarization
+- Summarize the patient’s characteristics including:
+1) Demographics (age/sex)
+2) Risk factors (e.g., smoking)
+3) Tumor characteristics (size / location / histology)
+4) Imaging findings (metastasis evaluation)
+5) Pathology/molecular markers
+6) H&P (e.g., functional status, comorbidities)
+ 
+2. Staging Reasoning
+- Present appropriate staging for this patient (Both overall and TNM stage).
+ 
+3. Management Recommendation
+- State the appropriate initial treatment. If necessary, present adjuvant/neoadjuvant treatment plan.
+- Present additional evaluation plan if needed.
+- Present surveillance/follow-up plan if needed.
+ 
+For each sentence, include:
+- The type of supporting basis (guideline / patient data / research) and present exact part you referred to.
+- A confidence level (High / Moderate / Low)

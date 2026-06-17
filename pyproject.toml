@@ -1,0 +1,15 @@
+[project]
+name = "clinical-cds-llm-evaluation"
+version = "1.0.0"
+description = "Clinical NLP/CDS LLM evaluation framework"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "openai>=2.42.0",
+    "google-genai>=2.8.0",
+    "python-dotenv>=1.2.2",
+    "pandas>=2.2.0",
+    "openpyxl>=3.1.0",
+    "matplotlib>=3.8.0",
+    "seaborn>=0.13.0",
+]

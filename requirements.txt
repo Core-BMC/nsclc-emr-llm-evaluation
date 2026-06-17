@@ -1,0 +1,7 @@
+openai
+google-genai
+python-dotenv
+pandas
+openpyxl
+matplotlib
+seaborn

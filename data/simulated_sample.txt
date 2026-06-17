@@ -1,0 +1,162 @@
+#### CT Chest with Contrast (3/7/3074, 60 days ago)
+Status: Final result
+Clinical History: Fictional patient with dyspnea, history of pneumonia.
+Technique: Helical CT of the chest was performed with intravenous contrast.
+Findings:
+Heart size is mildly enlarged. Mild coronary artery calcification.
+There is a spiculated mass in the right upper lobe, measuring approximately 2.9 x 2.4 cm. Mild centrilobular emphysema.
+No pleural effusion. No significant mediastinal lymphadenopathy.
+Impression:
+1. Spiculated right upper lobe mass, highly suspicious for primary pulmonary neoplasm.
+2. Emphysematous changes.
+
+#### Pulmonary Function Test (3/12/3074, 55 days ago)
+FVC: 2.05 (L) (68% predicted)
+FEV1: 1.45 (L) (62% predicted)
+FEV1/FVC: 70.73%
+DLCO_SB: 13.20 (L) (55% predicted)
+Interpretation: Moderate restrictive lung pattern with mild reduction in diffusion capacity.
+
+#### SURGICAL PATHOLOGY (3/26/3074, 41 days ago)
+Collected: 3/26/3074 10:30
+Status: Final result
+Specimen: Right upper lobe lung biopsy.
+Final Diagnosis:
+Lung, right upper lobe, needle core biopsy:
+Atypical alveolar cell hyperplasia with focal features suspicious for invasive mucinous adenocarcinoma.
+
+#### Cytology, Needle Core Biopsy (3/26/3074, 41 days ago)
+Status: Final result
+Specimen: Right upper lobe nodule fine needle aspirate.
+Diagnosis:
+Atypical epithelial cells present, suspicious for adenocarcinoma.
+
+#### Pathology, Second Opinion Ref (3/26/3074, 41 days ago)
+Status: Final result
+Consultation Report:
+Review of outer hospital slides confirms atypical alveolar cell hyperplasia. Neoplastic process strongly suspected. Clinical correlation recommended.
+
+#### Oncomine Precision (OPA) NGS Panel (03/26/3074, 41 days ago)
+Collected: 3/26/3074
+Status: Final result
+Test Performed: Next-Generation Sequencing Panel
+Variants of known clinical significance:
+Gene: KRAS
+Alteration: p.G12V (c.35G>T)
+Allele Frequency: 12%
+Interpretation: KRAS G12V mutation detected. This mutation is known to be associated with resistance to EGFR tyrosine kinase inhibitors (such as Erlotinib, Gefitinib, Osimertinib).
+
+Pertinent Negatives:
+EGFR: Negative
+ALK Fusion: Negative
+ROS1 Fusion: Negative
+RET Fusion: Negative
+BRAF: Negative
+
+#### Xray Chest AP Portable (3/26/3074, 41 days ago)
+Status: Final result
+Findings: Post-biopsy chest radiograph shows no evidence of pneumothorax. Lungs are inflated.
+
+#### Xray Chest AP Portable (3/26/3074, 41 days ago)
+Status: Final result
+Findings: Follow-up chest film shows stable right upper lobe mass. No acute cardiopulmonary abnormalities.
+
+#### MRI Cardiac for Morphology with and without Contrast (4/2/3074, 34 days ago)
+Status: Final result
+Indication: Evaluation of cardiac function and cardiomyopathy.
+Findings:
+Left ventricular ejection fraction (LVEF) is estimated at 31%.
+Moderate global hypokinesis of the left ventricle.
+Mild mitral regurgitation. No thrombus.
+Impression:
+1. Moderate left ventricular systolic dysfunction with LVEF of 31%.
+2. Non-ischemic cardiomyopathy.
+
+#### PETCT Skull to Thigh Initial Treatment Strategy (5/2/3074, 4 days ago)
+Status: Final result
+Findings:
+Increased FDG avidity in the right upper lobe mass (SUV max 8.5), corresponding to the primary tumor.
+No FDG-avid mediastinal or hilar lymphadenopathy.
+No evidence of distant hypermetabolic metastasis in the brain, liver, or bones.
+Impression:
+FDG-avid right upper lobe lung mass, staging clinically as T1c N0 M0 (Stage IA3).
+
+#### Office Visit/ Oncologist, MD (05/06/3074, 0 days ago)
+Patient Name: Margaret Miller
+Age/Sex: 71 y.o. Female
+CC: Initial oncological evaluation for right upper lobe lung adenocarcinoma.
+HPI:
+Patient is a 71-year-old female with a 45 pack-year history of smoking who presents for discussion of treatment options following biopsy of a 2.9 cm right upper lobe lung mass.
+Biopsy confirmed adenocarcinoma with a KRAS G12V mutation.
+Cardiac MRI shows an ejection fraction of 31% indicating moderate heart failure.
+Patient is currently asymptomatic at rest, NYHA Class II dyspnea on exertion.
+Physical Exam:
+Vitals: BP 142/78, HR 68, Temp 98.2 F, SpO2 96% on room air.
+Gen: Well-developed, mild dyspnea on rapid walking.
+Lungs: Decreased breath sounds at the right apex.
+Heart: Normal S1, S2. No murmurs.
+Plan:
+1. Diagnosis: Stage IA3 (cT1c N0 M0) KRAS G12V mutated lung adenocarcinoma.
+2. Comorbidity: Chronic systolic heart failure (LVEF 31%).
+3. Treatment Plan:
+- Surgical resection (right upper lobectomy) is the standard treatment for stage I disease.
+- However, given the severe cardiac comorbidity (LVEF 31%), the patient is a borderline surgical candidate.
+- We will refer the patient to a Thoracic Surgeon to assess surgical resectability and perioperative risk.
+- If surgical risk is deemed prohibitive, stereotactic body radiotherapy (SBRT) will be recommended.
+- Chemotherapy is currently not indicated for Stage IA disease, and target therapies (like EGFR TKIs) are contraindicated due to the KRAS G12V mutation which confers resistance.
+
+#### Office Visit/ Thoracic Surgeon, MD (05/09/3074, 3 Days later)
+Patient Name: Margaret Miller
+Plan: Discussed surgical options. The patient is high risk due to LVEF 31% but wishes to proceed with cardiac clearance first.
+
+#### MRI Brain Neuro-Oncology (5/10/3074, 4 days later)
+Status: Final result
+Findings: No evidence of metastatic disease.
+
+#### Office Visit/ Cardiologist, MD (05/22/3074, 16 days later)
+Patient Name: Margaret Miller
+Plan: Adjust heart failure medications. Optimize beta-blocker and ACE inhibitor. Optimize for surgery.
+
+#### Office Visit/ Cardiologist., MD (06/06/3074, 31 days later)
+Patient Name: Margaret Miller
+Plan: Heart failure optimized. Deemed high-risk surgical candidate but cleared from cardiac standpoint.
+
+#### Xray Chest AP Portable (6/10/3074, 35 days later)
+Status: Final result
+Findings: Stable chest.
+
+#### Xray Chest PA Lateral (6/11/3074, 36 days later)
+Status: Final result
+Findings: Lungs clear.
+
+#### Office Visit/ Thoracic Surgeon., MD (06/27/3074, 52 days later)
+Patient Name: Margaret Miller
+Plan: Lobectomy scheduled for 7/8/3074.
+
+#### SURGICAL PATHOLOGY (7/8/3074, 63 days later)
+Collected: 7/8/3074
+Specimen: Right upper lobe lung lobectomy.
+Final Diagnosis: Invasive lung adenocarcinoma, Stage IA3. R0 resection.
+
+#### NM Expanded Solid Tumor NGS Panel (7/8/3074, 63 days later)
+Status: Final result
+Findings: Confirmed KRAS G12V mutation.
+
+#### Xray Chest AP Portable (7/8/3074, 63 days later)
+Status: Final result
+Findings: Post-operative chest tube in place. No pneumothorax.
+
+#### Interval H&P Note/ Thoracic Surgery Physician Assistant., PA-C (7/8/3074, 63 days later)
+Findings: Patient recovering well in the ICU.
+
+#### Interval H&P Note/ Thoracic Surgeon., MD (7/8/3074, 63 days later)
+Findings: Stable post-op.
+
+#### Operative Note/ Thoracic Surgeon., MD (7/8/3074, 63 days later)
+Procedure: Right upper lobectomy.
+
+#### Anesthesia Post-op Assessment/ Anesthesiologist, MD (7/8/3074, 63 days later)
+Findings: Extubated, stable in recovery.
+
+#### Post Operative Note/ Thoracic Surgeon., MD (7/8/3074, 63 days later)
+Findings: Patient transferred to ICU, stable condition.
