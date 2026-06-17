@@ -69,7 +69,23 @@ OPENAI_API_KEY=your-openai-api-key
 GROK_API_KEY=your-grok-api-key
 GEMINI_API_KEY=your-gemini-api-key
 ```
-*Note: If any API key is missing or not provided in `.env`, the script will automatically output a warning and fall back to high-fidelity mock execution.*
+*Note: If any API key is missing or not provided in `.env`, the script will automatically output a warning and fall back to high-fidelity mock execution. This means you can test a single model arm in isolation (e.g. via `run-llm --model 3`) without configuring keys for the other providers.*
+
+#### (Optional) Using Azure OpenAI for Model 03
+
+Model 03 (ChatGPT / GPT family) can be routed through **Azure OpenAI** instead of the standard OpenAI API. If `AZURE_OPENAI_ENDPOINT` is set in `.env`, the runner automatically uses Azure; otherwise it uses `OPENAI_API_KEY`. Add the following to `.env`:
+```ini
+AZURE_OPENAI_API_KEY=your-azure-openai-api-key
+AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
+AZURE_OPENAI_API_VERSION=2024-10-21
+AZURE_OPENAI_DEPLOYMENT=your-deployment-name
+```
+*On Azure, `AZURE_OPENAI_DEPLOYMENT` is the **deployment name** you assigned in the Azure portal, which replaces the base model id in API calls.*
+
+To test only this one arm through Azure (other models fall back to mock automatically):
+```bash
+uv run main.py run-llm --input outputs/simulated_sample_preprocessed.txt --prompt prompts/prompt.txt --output-dir outputs/raw_responses/ --model 3
+```
 
 ---
 

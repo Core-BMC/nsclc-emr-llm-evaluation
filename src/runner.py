@@ -106,7 +106,7 @@ class LLMRunner:
                 from google import genai
                 client = genai.Client(api_key=gemini_key)
                 response = client.models.generate_content(
-                    model='gemini-3.1-pro-preview',
+                    model=os.getenv("GEMINI_MODEL", "gemini-3.1-pro-preview"),
                     contents=f"{clinical_note}\n\nPrompt:\n{prompt_text}",
                     config={
                         'system_instruction': SYSTEM_PROMPT,
@@ -127,9 +127,9 @@ class LLMRunner:
                 return self.get_mock_output(2)
             try:
                 from openai import OpenAI
-                client = OpenAI(api_key=grok_key, base_url="https://api.x.ai/v1")
+                client = OpenAI(api_key=grok_key, base_url=os.getenv("GROK_BASE_URL", "https://api.x.ai/v1"))
                 resp = client.chat.completions.create(
-                    model="grok-4.3",
+                    model=os.getenv("GROK_MODEL", "grok-4.3"),
                     messages=[
                         {"role": "system", "content": SYSTEM_PROMPT},
                         {"role": "user", "content": f"{clinical_note}\n\nPrompt:\n{prompt_text}"}
@@ -144,15 +144,34 @@ class LLMRunner:
                 return self.get_mock_output(2)
                 
         elif model_no == 3:
+            # Use Azure OpenAI when AZURE_OPENAI_ENDPOINT is set; otherwise standard OpenAI.
+            use_azure = bool(os.getenv("AZURE_OPENAI_ENDPOINT"))
+            azure_key = os.getenv("AZURE_OPENAI_API_KEY")
             openai_key = os.getenv("OPENAI_API_KEY")
-            if not openai_key:
+
+            if use_azure and not azure_key:
+                print("Warning: AZURE_OPENAI_API_KEY is missing. Falling back to Mock for Model 03.")
+                return self.get_mock_output(3)
+            if not use_azure and not openai_key:
                 print("Warning: OPENAI_API_KEY is missing. Falling back to Mock for Model 03.")
                 return self.get_mock_output(3)
             try:
-                from openai import OpenAI
-                client = OpenAI(api_key=openai_key)
+                if use_azure:
+                    from openai import AzureOpenAI
+                    client = AzureOpenAI(
+                        api_key=azure_key,
+                        azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
+                        api_version=os.getenv("AZURE_OPENAI_API_VERSION", "2024-10-21"),
+                    )
+                    # On Azure, `model` must be the deployment name, not the base model id.
+                    model_name = os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-5.5-thinking")
+                else:
+                    from openai import OpenAI
+                    client = OpenAI(api_key=openai_key)
+                    model_name = os.getenv("OPENAI_MODEL", "gpt-5.5-thinking")
+
                 resp = client.chat.completions.create(
-                    model="gpt-5.5-thinking",
+                    model=model_name,
                     messages=[
                         {"role": "system", "content": SYSTEM_PROMPT},
                         {"role": "user", "content": f"{clinical_note}\n\nPrompt:\n{prompt_text}"}
@@ -163,7 +182,8 @@ class LLMRunner:
                 )
                 return resp.choices[0].message.content
             except Exception as e:
-                print(f"API call failed for Model 3 (ChatGPT): {e}. Falling back to mock.")
+                provider = "Azure OpenAI" if use_azure else "OpenAI"
+                print(f"API call failed for Model 3 ({provider}): {e}. Falling back to mock.")
                 return self.get_mock_output(3)
                 
         return self.get_mock_output(model_no)
