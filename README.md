@@ -150,6 +150,8 @@ uv run main.py visualize --input ../outputs/simulated_master_sheet.xlsx --audit-
 ```
 The master spreadsheet is not included in the repository by default; provide your own or use the simulated spreadsheet in the parent directory. If `--audit-dir` is omitted (or the audit sheets are unscored), the Management row and bubble plot render as `N/A`.
 
+Figures are written as `figureN_..._{model}_{YYYYMMDD_HHMMSS}.png` so successive runs never overwrite each other. The `{model}` token defaults to the judge/LLM model name; override it with `--label <name>`.
+
 ---
 
 ### 📊 Model Lineup & Knowledge Cutoff

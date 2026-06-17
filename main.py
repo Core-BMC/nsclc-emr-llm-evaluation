@@ -10,12 +10,29 @@ Usage:
 """
 
 import argparse
+import datetime
+import os
+import re
 import sys
 from pathlib import Path
 from dotenv import load_dotenv
 
 # Load environment variables from .env
 load_dotenv()
+
+
+def figure_tag(label: str | None = None) -> str:
+    """Build a '{model}_{datetime}' tag for figure filenames to prevent overwrite.
+
+    The model defaults to the judge/LLM model driving the run; a timestamp
+    (down to the second) guarantees uniqueness across same-day reruns.
+    """
+    if not label:
+        label = (os.getenv("JUDGE_MODEL") or os.getenv("OPENAI_MODEL")
+                 or os.getenv("AZURE_OPENAI_DEPLOYMENT") or "run")
+    label = re.sub(r"[^A-Za-z0-9._-]+", "-", label).strip("-") or "run"
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    return f"{label}_{stamp}"
 
 # Add project root to sys.path just in case
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -63,7 +80,8 @@ def handle_segment(args):
 
 def handle_visualize(args):
     audit_dir = Path(args.audit_dir) if args.audit_dir else None
-    visualizer = TrustMapVisualizer(Path(args.input), Path(args.output_dir), audit_dir=audit_dir)
+    run_tag = figure_tag(args.label)
+    visualizer = TrustMapVisualizer(Path(args.input), Path(args.output_dir), audit_dir=audit_dir, run_tag=run_tag)
     metrics = visualizer.run()
 
     print("\n--- Summary Statistics ---")
@@ -74,7 +92,7 @@ def handle_visualize(args):
         print(f"Patient Summarization Info Extraction Rate: {metrics['summarization_rate']:.2f}%")
     print(f"Inter-rater Cohen's Kappa (Staging): {metrics['kappa']:.3f}")
     print(f"Management arms scored (heatmap/bubble): {metrics.get('management_models_scored', 0)}/5")
-    print(f"Figures saved in: {args.output_dir}")
+    print(f"Figures saved in: {args.output_dir} (tag: {run_tag})")
 
 def handle_pipeline(args):
     print("=== Launching End-to-End Clinical CDS Evaluation Pipeline ===")
@@ -119,12 +137,14 @@ def handle_pipeline(args):
         master_path = Path("../Result_ESMO_Master_Sheet(2).xlsx")
 
     if master_path.exists():
-        visualizer = TrustMapVisualizer(master_path, out_dir / "figures", audit_dir=out_dir / "audit_sheets")
+        run_tag = figure_tag(args.label)
+        visualizer = TrustMapVisualizer(master_path, out_dir / "figures", audit_dir=out_dir / "audit_sheets", run_tag=run_tag)
         metrics = visualizer.run()
         print(f"  - Staging Accuracy: {metrics.get('staging_accuracy', 0.0):.2f}%")
         print(f"  - Summarization Rate: {metrics.get('summarization_rate', 0.0):.2f}%")
         print(f"  - Cohen's Kappa: {metrics.get('kappa', 0.0):.3f}")
         print(f"  - Management arms scored: {metrics.get('management_models_scored', 0)}/5")
+        print(f"  - Figures tag: {run_tag}")
         if not args.auto_judge and metrics.get('management_models_scored', 0) == 0:
             print("    (Management row shown as N/A — re-run with --auto-judge or fill clinician audit columns.)")
     else:
@@ -164,6 +184,7 @@ def main():
     parser_viz.add_argument("--input", required=True, help="Path to master Excel spreadsheet (.xlsx)")
     parser_viz.add_argument("--output-dir", required=True, help="Directory to save Heatmap and Bubble Plot figures")
     parser_viz.add_argument("--audit-dir", help="Directory of *_audit.xlsx sheets to aggregate management grades from")
+    parser_viz.add_argument("--label", help="Figure filename tag (default: judge/model name); a timestamp is always appended")
     
     # End-to-End Pipeline Subparser
     parser_pipe = subparsers.add_parser("pipeline", help="Run entire end-to-end evaluation pipeline")
@@ -173,6 +194,7 @@ def main():
     parser_pipe.add_argument("--output-dir", required=True, help="Output directory to save all files")
     parser_pipe.add_argument("--mock", action="store_true", help="Force mock responses for all models (disables live API calls)")
     parser_pipe.add_argument("--auto-judge", action="store_true", help="Auto-score management claims via an LLM judge so the heatmap/bubble are populated")
+    parser_pipe.add_argument("--label", help="Figure filename tag (default: judge/model name); a timestamp is always appended")
     
     args = parser.parse_args()
     

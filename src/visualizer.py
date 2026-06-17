@@ -48,10 +48,11 @@ def _grade_from_accuracy(score):
 
 
 class TrustMapVisualizer:
-    def __init__(self, input_path: Path, output_dir: Path, audit_dir: Path | None = None):
+    def __init__(self, input_path: Path, output_dir: Path, audit_dir: Path | None = None, run_tag: str | None = None):
         self.input_path = input_path
         self.output_dir = output_dir
         self.audit_dir = audit_dir
+        self.run_tag = run_tag
         self.df = None
 
     def load_data(self):
@@ -204,14 +205,14 @@ class TrustMapVisualizer:
 
     def generate_heatmap(self, rows, data, annot, filename: str = "figure2_heatmap.png"):
         """Generate Figure 2: Trust-Delegation Heatmap from computed grades."""
-        plt.figure(figsize=(10, 5.5))
+        plt.figure(figsize=(12, 5.6))
         cmap = sns.color_palette(["#E74C3C", "#F5B041", "#F9E79F", "#A3E4D7"])
         mask = np.isnan(data)
 
         ax = sns.heatmap(
             data, mask=mask, annot=annot, fmt='', cmap=cmap, cbar=False,
-            linewidths=1.5, linecolor='white',
-            annot_kws={"size": 10, "weight": "bold", "color": "#1F2937"},
+            linewidths=1.5, linecolor='white', square=False,
+            annot_kws={"size": 8.5, "weight": "bold", "color": "#1F2937"},
             vmin=1, vmax=4,
         )
         ax.set_facecolor("#E5E7EB")  # gray background shows through for N/A cells
@@ -221,12 +222,14 @@ class TrustMapVisualizer:
             for j in range(data.shape[1]):
                 if mask[i, j]:
                     ax.text(j + 0.5, i + 0.5, annot[i, j], ha='center', va='center',
-                            fontsize=9, fontweight='bold', color="#6B7280")
+                            fontsize=8.5, fontweight='bold', color="#6B7280")
 
-        ax.set_xticklabels(MODEL_ORDER, rotation=0, fontsize=10, fontweight='bold', color="#1F2937")
-        ax.set_yticklabels(rows, rotation=0, fontsize=11, fontweight='bold', color="#1F2937")
+        # Wrap the longest model label so it does not crowd its neighbour.
+        xlabels = [m.replace("ChatGPT for Clinicians", "ChatGPT for\nClinicians") for m in MODEL_ORDER]
+        ax.set_xticklabels(xlabels, rotation=0, fontsize=9.5, fontweight='bold', color="#1F2937")
+        ax.set_yticklabels(rows, rotation=0, fontsize=10.5, fontweight='bold', color="#1F2937")
 
-        plt.title("Figure 2: Clinical Trust-Delegation Map", fontsize=14, pad=20, fontweight='bold', color="#0B2545")
+        plt.title("Figure 2: Clinical Trust-Delegation Map", fontsize=14, pad=18, fontweight='bold', color="#0B2545")
         plt.tight_layout()
         plt.savefig(self.output_dir / filename, dpi=300)
         plt.close()
@@ -254,16 +257,31 @@ class TrustMapVisualizer:
             plt.close()
             return
 
-        names = [m for m, _ in points]
+        short = {"ChatGPT for Clinicians": "ChatGPT-Clin"}
+        names = [short.get(m, m) for m, _ in points]
         x = [a["failure_rate"] for _, a in points]
         y = [6.0 - a["detectability"] for _, a in points]      # higher = harder to detect
         colors = [a["harm"] for _, a in points]
         sizes = [120 + a["n"] * 50 for _, a in points]
 
+        # Nudge bubbles that share the same coordinate so neither is hidden,
+        # and remember which points are such duplicates for label placement.
+        seen = {}
+        xj, is_dup = [], []
+        for xi, yi in zip(x, y):
+            key = (round(xi, 1), round(yi, 1))
+            k = seen.get(key, 0)
+            seen[key] = k + 1
+            xj.append(xi + k * 7.0)
+            is_dup.append(k > 0)
+        x = xj
+
         scatter = plt.scatter(x, y, s=sizes, c=colors, cmap='YlOrRd', vmin=0, vmax=4,
                               alpha=0.85, edgecolors='grey', linewidths=1.5)
+        # Duplicates labelled below, others alternate above/below to avoid collisions.
         for i, txt in enumerate(names):
-            plt.annotate(txt, (x[i], y[i]), textcoords="offset points", xytext=(0, 12),
+            dy = -20 if is_dup[i] else (16 if i % 2 == 0 else -20)
+            plt.annotate(txt, (x[i], y[i]), textcoords="offset points", xytext=(0, dy),
                          ha='center', fontsize=9, weight='bold', color="#1F2937")
 
         plt.title("Figure 3: Groundedness-Harm-Detectability Map", fontsize=14, fontweight='bold', pad=15, color="#0B2545")
@@ -305,8 +323,10 @@ class TrustMapVisualizer:
         mgmt = self._load_management_from_audit()
         metrics["management_models_scored"] = sum(1 for m in mgmt if mgmt[m]["n"] > 0)
 
+        suffix = f"_{self.run_tag}" if self.run_tag else ""
         rows, data, annot = self._build_grade_matrix(summ, stag, mgmt)
-        self.generate_heatmap(rows, data, annot)
-        self.generate_bubble_plot(mgmt)
+        self.generate_heatmap(rows, data, annot, filename=f"figure2_heatmap{suffix}.png")
+        self.generate_bubble_plot(mgmt, filename=f"figure3_bubble{suffix}.png")
+        metrics["figure_suffix"] = suffix
 
         return metrics
