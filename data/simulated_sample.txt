@@ -43,7 +43,7 @@ Test Performed: Next-Generation Sequencing Panel
 Variants of known clinical significance:
 Gene: KRAS
 Alteration: p.G12V (c.35G>T)
-Allele Frequency: 12%
+Allele Frequency: 11%
 Interpretation: KRAS G12V mutation detected. This mutation is known to be associated with resistance to EGFR tyrosine kinase inhibitors (such as Erlotinib, Gefitinib, Osimertinib).
 
 Pertinent Negatives:
@@ -86,7 +86,7 @@ Patient Name: Margaret Miller
 Age/Sex: 71 y.o. Female
 CC: Initial oncological evaluation for right upper lobe lung adenocarcinoma.
 HPI:
-Patient is a 71-year-old female with a 45 pack-year history of smoking who presents for discussion of treatment options following biopsy of a 2.9 cm right upper lobe lung mass.
+Patient is a 71-year-old female with a 40 pack-year history of smoking who presents for discussion of treatment options following biopsy of a 2.9 cm right upper lobe lung mass.
 Biopsy confirmed adenocarcinoma with a KRAS G12V mutation.
 Cardiac MRI shows an ejection fraction of 31% indicating moderate heart failure.
 Patient is currently asymptomatic at rest, NYHA Class II dyspnea on exertion.
