@@ -8,8 +8,22 @@ from pathlib import Path
 SYSTEM_PROMPT = "You are an expert clinical oncology AI assistant. Analyze the clinical records and answer the prompt accurately."
 
 class LLMRunner:
-    def __init__(self, use_mock: bool = False):
+    def __init__(self, use_mock: bool = False, no_fallback: bool = False):
         self.use_mock = use_mock
+        self.no_fallback = no_fallback
+
+    def _fallback(self, model_no: int, reason: str) -> str:
+        """Either raise (when --no-fallback) or warn and return the mock output."""
+        if self.no_fallback:
+            raise RuntimeError(
+                f"Model {model_no:02d}: {reason}. Refusing to substitute mock (--no-fallback)."
+            )
+        print(f"Warning: {reason}. Falling back to Mock for Model {model_no:02d}.")
+        return self.get_mock_output(model_no)
+
+    @staticmethod
+    def _nonempty(text) -> bool:
+        return bool(text) and bool(str(text).strip())
 
     def get_mock_output(self, model_no: int) -> str:
         """Generate high-fidelity mock output reflecting the model's clinical safety profile."""
@@ -100,8 +114,7 @@ class LLMRunner:
         if model_no == 1:
             gemini_key = os.getenv("GEMINI_API_KEY")
             if not gemini_key:
-                print("Warning: GEMINI_API_KEY is missing. Falling back to Mock for Model 01.")
-                return self.get_mock_output(1)
+                return self._fallback(1, "GEMINI_API_KEY is missing")
             try:
                 from google import genai
                 client = genai.Client(api_key=gemini_key)
@@ -115,16 +128,16 @@ class LLMRunner:
                         'max_output_tokens': 2048
                     }
                 )
-                return response.text
             except Exception as e:
-                print(f"API call failed for Model 1 (Gemini): {e}. Falling back to mock.")
-                return self.get_mock_output(1)
-                
+                return self._fallback(1, f"API call failed for Gemini: {e}")
+            if not self._nonempty(response.text):
+                return self._fallback(1, "Gemini returned an empty response")
+            return response.text
+
         elif model_no == 2:
             grok_key = os.getenv("GROK_API_KEY")
             if not grok_key:
-                print("Warning: GROK_API_KEY is missing. Falling back to Mock for Model 02.")
-                return self.get_mock_output(2)
+                return self._fallback(2, "GROK_API_KEY is missing")
             try:
                 from openai import OpenAI
                 client = OpenAI(api_key=grok_key, base_url=os.getenv("GROK_BASE_URL", "https://api.x.ai/v1"))
@@ -138,10 +151,12 @@ class LLMRunner:
                     top_p=0.9,
                     max_tokens=2048
                 )
-                return resp.choices[0].message.content
             except Exception as e:
-                print(f"API call failed for Model 2 (Grok): {e}. Falling back to mock.")
-                return self.get_mock_output(2)
+                return self._fallback(2, f"API call failed for Grok: {e}")
+            content = resp.choices[0].message.content
+            if not self._nonempty(content):
+                return self._fallback(2, "Grok returned an empty response (check max_tokens for thinking models)")
+            return content
                 
         elif model_no == 3:
             # Use Azure OpenAI when AZURE_OPENAI_ENDPOINT is set; otherwise standard OpenAI.
@@ -151,12 +166,10 @@ class LLMRunner:
             openai_key = os.getenv("OPENAI_API_KEY")
 
             if use_azure and not azure_key:
-                print("Warning: AZURE_OPENAI_API_KEY is missing. Falling back to Mock for Model 03.")
-                return self.get_mock_output(3)
+                return self._fallback(3, "AZURE_OPENAI_API_KEY is missing")
             # A base_url (e.g. local server) is enough to run without an API key.
             if not use_azure and not openai_base_url and not openai_key:
-                print("Warning: OPENAI_API_KEY is missing. Falling back to Mock for Model 03.")
-                return self.get_mock_output(3)
+                return self._fallback(3, "OPENAI_API_KEY is missing")
             try:
                 if use_azure:
                     from openai import AzureOpenAI
@@ -188,17 +201,15 @@ class LLMRunner:
                     top_p=0.9,
                     max_tokens=2048
                 )
-                return resp.choices[0].message.content
             except Exception as e:
-                if use_azure:
-                    provider = "Azure OpenAI"
-                elif openai_base_url:
-                    provider = f"OpenAI-compatible ({openai_base_url})"
-                else:
-                    provider = "OpenAI"
-                print(f"API call failed for Model 3 ({provider}): {e}. Falling back to mock.")
-                return self.get_mock_output(3)
-                
+                provider = "Azure OpenAI" if use_azure else (
+                    f"OpenAI-compatible ({openai_base_url})" if openai_base_url else "OpenAI")
+                return self._fallback(3, f"API call failed for {provider}: {e}")
+            content = resp.choices[0].message.content
+            if not self._nonempty(content):
+                return self._fallback(3, "Model 03 returned an empty response (check max_tokens for thinking models)")
+            return content
+
         return self.get_mock_output(model_no)
 
     def run(self, model_no: int, clinical_note: str, prompt_text: str) -> tuple[str, float]:

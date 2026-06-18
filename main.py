@@ -49,7 +49,7 @@ def handle_preprocess(args):
     print(f"EHR preprocessed successfully. Output written to {args.output}")
 
 def handle_run_llm(args):
-    runner = LLMRunner(use_mock=args.mock)
+    runner = LLMRunner(use_mock=args.mock, no_fallback=args.no_fallback)
     clinical_note = Path(args.input).read_text(encoding='utf-8')
     prompt_text = Path(args.prompt).read_text(encoding='utf-8')
     
@@ -70,7 +70,7 @@ def handle_segment(args):
     claims = segmenter.run(args.model, raw_text, clinical_note)
 
     if args.auto_judge:
-        judge = ClaimJudge(use_mock=args.mock)
+        judge = ClaimJudge(use_mock=args.mock, no_fallback=args.no_fallback)
         claims = judge.judge_claims(claims, clinical_note)
 
     output_path = Path(args.output_xlsx)
@@ -107,9 +107,9 @@ def handle_pipeline(args):
     # 2. Run LLM & Segment for all 5 models
     judge_note = " + auto-judge" if args.auto_judge else ""
     print(f"[Step 2] Executing inference & claim segmentation{judge_note} for 5 models...")
-    runner = LLMRunner(use_mock=args.mock)
+    runner = LLMRunner(use_mock=args.mock, no_fallback=args.no_fallback)
     segmenter = ClaimSegmenter()
-    judge = ClaimJudge(use_mock=args.mock) if args.auto_judge else None
+    judge = ClaimJudge(use_mock=args.mock, no_fallback=args.no_fallback) if args.auto_judge else None
 
     clinical_note = preprocessed_path.read_text(encoding='utf-8')
     prompt_text = Path(args.prompt).read_text(encoding='utf-8')
@@ -169,6 +169,7 @@ def main():
     parser_llm.add_argument("--output-dir", required=True, help="Directory to save raw text outputs")
     parser_llm.add_argument("--model", type=int, choices=[1, 2, 3, 4, 5], required=True, help="Model arm number (1-5)")
     parser_llm.add_argument("--mock", action="store_true", help="Force mock clinical response generation")
+    parser_llm.add_argument("--no-fallback", action="store_true", help="Error out instead of silently using mock when the API fails or returns empty")
     
     # Segment Subparser
     parser_seg = subparsers.add_parser("segment", help="Segment claims & pre-label groundedness")
@@ -178,6 +179,7 @@ def main():
     parser_seg.add_argument("--model", type=int, choices=[1, 2, 3, 4, 5], required=True, help="Model arm number (1-5)")
     parser_seg.add_argument("--auto-judge", action="store_true", help="Auto-score management claims (groundedness/harm/detectability) via an LLM judge")
     parser_seg.add_argument("--mock", action="store_true", help="Force heuristic mock scoring for the auto-judge")
+    parser_seg.add_argument("--no-fallback", action="store_true", help="Error out instead of silently using heuristic when the judge API fails")
 
     # Visualize Subparser
     parser_viz = subparsers.add_parser("visualize", help="Aggregate data & render Trust Map Figures")
@@ -194,6 +196,7 @@ def main():
     parser_pipe.add_argument("--output-dir", required=True, help="Output directory to save all files")
     parser_pipe.add_argument("--mock", action="store_true", help="Force mock responses for all models (disables live API calls)")
     parser_pipe.add_argument("--auto-judge", action="store_true", help="Auto-score management claims via an LLM judge so the heatmap/bubble are populated")
+    parser_pipe.add_argument("--no-fallback", action="store_true", help="Error out instead of silently using mock/heuristic when an API fails or returns empty")
     parser_pipe.add_argument("--label", help="Figure filename tag (default: judge/model name); a timestamp is always appended")
     
     args = parser.parse_args()

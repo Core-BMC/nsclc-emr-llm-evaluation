@@ -56,13 +56,16 @@ def _build_openai_client():
 
 
 class ClaimJudge:
-    def __init__(self, use_mock: bool = False):
+    def __init__(self, use_mock: bool = False, no_fallback: bool = False):
         self.use_mock = use_mock
+        self.no_fallback = no_fallback
         self.client = None
         self.model_name = None
         if not use_mock:
             self.client, self.model_name = _build_openai_client()
             if self.client is None:
+                if no_fallback:
+                    raise RuntimeError("Judge: no LLM endpoint configured and --no-fallback is set.")
                 print("Warning: no LLM endpoint configured for the judge. Using heuristic mock scoring.")
 
     @staticmethod
@@ -147,10 +150,14 @@ class ClaimJudge:
             )
             verdict = self._parse(resp.choices[0].message.content or "")
             if verdict is None:
+                if self.no_fallback:
+                    raise RuntimeError(f"Judge: unparseable/empty verdict for {claim.get('id', '?')} (--no-fallback).")
                 print(f"Judge: unparseable verdict for {claim.get('id', '?')}; using heuristic.")
                 return self._heuristic(claim)
             return verdict
         except Exception as e:
+            if self.no_fallback:
+                raise
             print(f"Judge: API call failed ({e}); using heuristic for {claim.get('id', '?')}.")
             return self._heuristic(claim)
 

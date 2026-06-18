@@ -120,6 +120,8 @@ Add `--auto-judge` to have an LLM automatically score each management claim (gro
 uv run main.py pipeline --input-ehr data/simulated_sample.txt --prompt prompts/prompt.txt --anchor-date 5/6/3074 --output-dir outputs/ --auto-judge
 ```
 
+By default, if a live API call fails or returns an empty response, the runner/judge prints a warning and falls back to the high-fidelity mock (so the pipeline always completes). When you are validating real model behaviour, add `--no-fallback` (available on `run-llm`, `segment`, and `pipeline`) to make such failures raise an error instead — this prevents a mock result from being mistaken for a real one. (Note: many "thinking" models return empty content unless `max_tokens` is generous; that now counts as a failure too.)
+
 ### 2. Run Individual Subcommands
 
 #### Step 1: EMR Preprocessing (Temporal Alignment & Data Leakage Prevention)
