@@ -139,15 +139,31 @@ class ClaimJudge:
         if self.use_mock or self.client is None:
             return self._heuristic(claim)
         try:
-            resp = self.client.chat.completions.create(
+            kwargs = dict(
                 model=self.model_name,
                 messages=[
                     {"role": "system", "content": JUDGE_SYSTEM},
                     {"role": "user", "content": self._build_prompt(claim["text"], clinical_note)},
                 ],
                 temperature=0.0,
-                max_tokens=512,
+                # Reasoning ("thinking") models emit chain-of-thought before the
+                # final JSON; 512 was consumed by reasoning alone, leaving empty
+                # content -> unparseable -> silent heuristic fallback. Give enough
+                # room for reasoning + the JSON verdict.
+                max_tokens=int(os.getenv("JUDGE_MAX_TOKENS", "2048")),
             )
+            # Some models (e.g. gemma4) run away with reasoning and never reach
+            # the JSON; JUDGE_REASONING_EFFORT="none" disables thinking so the
+            # verdict is emitted directly. Only sent when explicitly configured.
+            effort = os.getenv("JUDGE_REASONING_EFFORT")
+            if effort:
+                kwargs["reasoning_effort"] = effort
+            # JUDGE_JSON_MODE=1 constrains output to a JSON object (no prose / no
+            # ```json fences), which both guarantees parseability and stops models
+            # from wandering off into free text.
+            if os.getenv("JUDGE_JSON_MODE") == "1":
+                kwargs["response_format"] = {"type": "json_object"}
+            resp = self.client.chat.completions.create(**kwargs)
             verdict = self._parse(resp.choices[0].message.content or "")
             if verdict is None:
                 if self.no_fallback:
